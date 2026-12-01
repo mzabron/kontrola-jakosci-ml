@@ -14,6 +14,8 @@ from .data import load_split_file, load_subset
 from .eda import TEXT_PRIMARY, TEXT_WIDTH_IN, _save, _show, setup_style
 from .report import (DETECTOR_NAMES_PL, FEATURE_SET_NAMES_PL, GROUP_NAMES_PL, HANDCRAFTED, _cell, _num,
                      collect_shallow_runs, hyperparameter_table, latex_hyperparameter_table)
+from .report_ae import LOSS_NAMES_PL, collect_ae_runs
+from .report_ae import _load_model as _load_ae_model
 from .runner import build_method, fit_method, is_cost_run
 
 VARIANT_NAMES_PL = {"padim_r18": "PaDiM R18", "padim_wr50": "PaDiM WR50",
@@ -213,6 +215,37 @@ def plot_maps(out_dir: Path, infos: dict, categories=("hazelnut", "screw", "carp
     _save(fig, out_dir, "tl_mapy")
 
 
+def plot_method_maps(out_dir: Path, infos: dict, ae_infos: dict,
+                     categories=("hazelnut", "screw", "carpet", "tile"), seed: int = 0) -> None:
+    split = load_split_file()
+    rng = np.random.default_rng(seed)
+    columns = [("ae", loss, f"autoenkoder ({LOSS_NAMES_PL[loss]})") for loss in LOSS_NAMES_PL if loss in ae_infos]
+    columns += [("tl", v, VARIANT_NAMES_PL[v]) for v in FIGURE_VARIANTS if v in infos]
+    fig, axes = plt.subplots(len(categories), 1 + len(columns), figsize=(TEXT_WIDTH_IN, 1.15 * len(categories) + 0.4),
+                             squeeze=False)
+    for r, cat in enumerate(categories):
+        test = load_subset(cat, "test", split)
+        k = rng.choice(np.flatnonzero(test.labels == 1))
+        img = test.images[k:k + 1]
+        _show(axes[r, 0], img[0], test.masks[k], title="obraz testowy" if r == 0 else None)
+        axes[r, 0].set_ylabel(config.category_name_pl(cat), fontsize=8, color=TEXT_PRIMARY)
+        for j, (kind, key, title) in enumerate(columns):
+            if kind == "ae":
+                method = _load_ae_model(ae_infos[key], cat, seed, split)
+            else:
+                method = _fit(infos[key], cat, seed, split)
+            amap = method.predict(img).maps[0]
+            ax = axes[r, 1 + j]
+            _show(ax, amap / max(float(amap.max()), 1e-12), test.masks[k], title=title if r == 0 else None)
+            ax.images[0].set_cmap("inferno")
+            ax.images[0].set_clim(0, 1)
+            del method
+            gc.collect()
+            torch.cuda.empty_cache()
+    fig.subplots_adjust(wspace=0.04, hspace=0.08)
+    _save(fig, out_dir, "mapy_anomalii")
+
+
 def write_tl_report(tables_dir: Path | None = None, figures_dir: Path | None = None,
                     figures: bool = True) -> list[Path]:
     tables_dir = Path(tables_dir or config.TABLES_DIR)
@@ -243,5 +276,7 @@ def write_tl_report(tables_dir: Path | None = None, figures_dir: Path | None = N
         setup_style()
         out = Path(figures_dir or config.FIGURES_DIR / "tl")
         plot_maps(out, infos)
+        _, ae_infos = collect_ae_runs()
+        plot_method_maps(out, infos, ae_infos)
         saved += sorted(out.glob("*.pdf"))
     return saved

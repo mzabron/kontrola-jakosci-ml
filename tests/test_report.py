@@ -32,7 +32,7 @@ def test_ablation_table_groups_and_order():
     assert abs(table.loc[0, "image_auroc_texture"] - expected) < 1e-9
     assert table.loc[0, "image_auroc_all_std"] > 0
     tex = latex_ablation_table(table)
-    assert "OC-SVM & HOG" in tex and "kolor" in tex and "0,5" in tex
+    assert "OC-SVM & HOG" in tex and "histogram barw" in tex and "0,5" in tex
 
 
 def test_category_table_uses_validation_choice():

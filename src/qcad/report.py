@@ -9,7 +9,7 @@ from . import config
 from .runner import is_cost_run
 
 DETECTOR_NAMES_PL = {"ocsvm": "OC-SVM", "iforest": "Isolation Forest", "gmm": "GMM", "mahalanobis": "Mahalanobis"}
-FEATURE_SET_NAMES_PL = {"hog": "HOG", "lbp-glcm": "LBP + GLCM", "color": "kolor",
+FEATURE_SET_NAMES_PL = {"hog": "HOG", "lbp-glcm": "LBP + GLCM", "color": "histogram barw",
                         "hog-lbp-glcm-color": "wszystkie cechy", "cnn": "CNN (WideResNet-50)"}
 HANDCRAFTED = ("hog", "lbp-glcm", "color", "hog-lbp-glcm-color")
 GROUP_NAMES_PL = {"texture": "tekstury", "object": "obiekty", "all": "łącznie"}

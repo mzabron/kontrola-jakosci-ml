@@ -162,17 +162,15 @@ def latex_category_table(table: pd.DataFrame) -> str:
 
 
 def latex_cross_table(table: pd.DataFrame) -> str:
-    lines = [r"\setlength{\tabcolsep}{3pt}",
-             r"\begin{tabular}{l l r r r r r r r}", r"\toprule",
-             r" & \multicolumn{4}{c}{Cechy projektowane ręcznie} & \multicolumn{3}{c}{Cechy CNN (WideResNet-50)} & \\",
+    lines = [r"\begin{tabular}{l l r r r r r r r}", r"\toprule",
+             r" & \multicolumn{4}{c}{Cechy projektowane ręcznie} & \multicolumn{3}{c}{Cechy CNN} & \\",
              r"\cmidrule(lr){2-5} \cmidrule(lr){6-8}",
              r"\thead{Detektor} & \thead{Zestaw} & \thead{tekstury} & \thead{obiekty} & \thead{łącznie} & "
              r"\thead{tekstury} & \thead{obiekty} & \thead{łącznie} & \thead{Różnica} \\", r"\midrule"]
     for _, r in table.iterrows():
         cells = [FEATURE_SET_NAMES_PL[r["hand_features"]]]
         for prefix in ("hand", "cnn"):
-            cells += [_num(r[f"{prefix}_texture"]), _num(r[f"{prefix}_object"]),
-                      _cell(r[f"{prefix}_all"], r[f"{prefix}_all_std"], r[f"{prefix}_n_seeds"], False)]
+            cells += [_num(r[f"{prefix}_texture"]), _num(r[f"{prefix}_object"]), _num(r[f"{prefix}_all"])]
         cells.append(f"{r['gain_all']:+.3f}".replace(".", ",").replace("-", "$-$"))
         lines.append(" & ".join([DETECTOR_NAMES_PL[r["detector"]], *cells]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]

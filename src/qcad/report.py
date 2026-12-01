@@ -10,7 +10,7 @@ from .runner import is_cost_run
 
 DETECTOR_NAMES_PL = {"ocsvm": "OC-SVM", "iforest": "Isolation Forest", "gmm": "GMM", "mahalanobis": "Mahalanobis"}
 FEATURE_SET_NAMES_PL = {"hog": "HOG", "lbp-glcm": "LBP + GLCM", "color": "kolor",
-                        "hog-lbp-glcm-color": "HOG + LBP + GLCM + kolor", "cnn": "CNN (WideResNet-50)"}
+                        "hog-lbp-glcm-color": "wszystkie cechy", "cnn": "CNN (WideResNet-50)"}
 HANDCRAFTED = ("hog", "lbp-glcm", "color", "hog-lbp-glcm-color")
 GROUP_NAMES_PL = {"texture": "tekstury", "object": "obiekty", "all": "łącznie"}
 COVARIANCE_NAMES_PL = {"full": "pełna", "diag": "diagonalna", "ledoitwolf": "Ledoit-Wolf", "empirical": "empiryczna"}
@@ -103,11 +103,11 @@ def _detector_params(r: pd.Series) -> str:
     if r["detector"] == "ocsvm":
         return rf"$\nu$ = {_short(r['nu'])}, $g$ = {_short(r['gamma_factor'])}"
     if r["detector"] == "iforest":
-        return f"{int(r['n_estimators'])} drzew"
+        return "--"
     if r["detector"] == "gmm":
         return f"{int(r['n_components'])} skł., kowariancja {COVARIANCE_NAMES_PL[r['covariance_type']]}"
     covariance = "ledoitwolf" if pd.isna(r["covariance"]) else r["covariance"]
-    return f"kowariancja {COVARIANCE_NAMES_PL[covariance]}"
+    return "--" if covariance == "ledoitwolf" else f"kowariancja {COVARIANCE_NAMES_PL[covariance]}"
 
 
 def _cell(mean: float, std: float, n_seeds: int, best: bool) -> str:
@@ -116,25 +116,24 @@ def _cell(mean: float, std: float, n_seeds: int, best: bool) -> str:
 
 
 def latex_ablation_table(table: pd.DataFrame) -> str:
+    groups = ("texture", "object", "all")
+    metrics = [f"image_auroc_{g}" for g in groups] + ["image_ap", "f1_mcc"]
     lines = [
-        r"\setlength{\tabcolsep}{3pt}",
         r"\begin{tabular}{l l r r r r r}",
         r"\toprule",
-        r"\thead{Detektor} & \thead{Cechy} & \thead{AUROC\\tekstury} & \thead{AUROC\\obiekty} & "
-        r"\thead{AUROC\\łącznie} & \thead{AP\\łącznie} & \thead{MCC\\(próg F1)} \\",
+        r" & & \multicolumn{3}{c}{AUROC} & AP & MCC \\",
+        r"\cmidrule(lr){3-5}",
+        r"Detektor & Cechy & " + " & ".join(GROUP_NAMES_PL[g] for g in groups) + r" & łącznie & (próg F1) \\",
         r"\midrule",
     ]
-    best = {c: table[c].max() for c in ("image_auroc_texture", "image_auroc_object", "image_auroc_all",
-                                         "image_ap", "f1_mcc")}
+    best = {m: table[m].max() for m in metrics}
     previous = None
     for _, r in table.iterrows():
         if previous is not None and r["detector"] != previous:
             lines.append(r"\midrule")
         name = DETECTOR_NAMES_PL[r["detector"]] if r["detector"] != previous else ""
         previous = r["detector"]
-        cells = [_cell(r[f"image_auroc_{g}"], r[f"image_auroc_{g}_std"], r["n_seeds"],
-                       r[f"image_auroc_{g}"] == best[f"image_auroc_{g}"]) for g in ("texture", "object", "all")]
-        cells += [_cell(r[m], 0.0, 1, r[m] == best[m]) for m in ("image_ap", "f1_mcc")]
+        cells = [_cell(r[m], 0.0, 1, r[m] == best[m]) for m in metrics]
         lines.append(" & ".join([name, FEATURE_SET_NAMES_PL[r["features"]], *cells]) + r" \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines) + "\n"

@@ -3,8 +3,8 @@ import json
 import pandas as pd
 
 from qcad import config
-from qcad.report import (ablation_table, category_table, hyperparameter_table, latex_ablation_table,
-                         latex_category_table, latex_hyperparameter_table)
+from qcad.report import (_detector_params, ablation_table, category_table, hyperparameter_table,
+                         latex_ablation_table, latex_category_table, latex_hyperparameter_table)
 
 PARAMS = {"ocsvm": {"pca_components": None, "nu": 0.01, "gamma_factor": 16.0},
           "gmm": {"pca_components": 200, "n_components": 3, "covariance_type": "diag"}}
@@ -49,3 +49,9 @@ def test_hyperparameter_table():
     tex = latex_hyperparameter_table(table)
     assert "bez PCA" in tex and r"$\nu$ = 0,01, $g$ = 16" in tex
     assert "3 skł., kowariancja diagonalna" in tex and "0,800" in tex
+
+
+def test_fixed_detector_settings_shown_as_dash():
+    assert _detector_params(pd.Series({"detector": "iforest", "n_estimators": 100})) == "--"
+    assert _detector_params(pd.Series({"detector": "mahalanobis", "covariance": float("nan")})) == "--"
+    assert _detector_params(pd.Series({"detector": "mahalanobis", "covariance": "empirical"})) == "kowariancja empiryczna"
